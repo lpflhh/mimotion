@@ -21,16 +21,39 @@ def get_int_value_default(_config: dict, _key, default):
     return int(_config.get(_key))
 
 
-# 获取当前时间对应的最大和最小步数
+# 固定北京时间的每日步数范围（按时段依次递增）
+STEP_SCHEDULE = (
+    (6, 45, 1000, 1500),
+    (7, 45, 1501, 2600),
+    (8, 45, 2601, 3900),
+    (9, 45, 3901, 5300),
+    (10, 45, 5301, 6700),
+    (11, 45, 6701, 8200),
+    (12, 45, 8201, 10000),
+    (13, 45, 10001, 11400),
+    (14, 45, 11401, 12800),
+    (15, 45, 12801, 14300),
+    (16, 45, 14301, 16000),
+    (17, 45, 16001, 17800),
+    (18, 45, 17801, 19600),
+    (19, 45, 19601, 21200),
+    (20, 45, 21201, 22700),
+    (21, 30, 22701, 24000),
+)
+
+
+# 手动执行或 GitHub 调度延迟时，使用当日最近的已计划时段。
+# 早于 06:45 使用首段，晚于 21:30 使用末段。
 def get_min_max_by_time(hour=None, minute=None):
     if hour is None:
         hour = time_bj.hour
     if minute is None:
         minute = time_bj.minute
-    time_rate = min((hour * 60 + minute) / (22 * 60), 1)
-    min_step = get_int_value_default(config, 'MIN_STEP', 18000)
-    max_step = get_int_value_default(config, 'MAX_STEP', 25000)
-    return int(time_rate * min_step), int(time_rate * max_step)
+    current = hour * 60 + minute
+    for slot_hour, slot_minute, low, high in reversed(STEP_SCHEDULE):
+        if current >= slot_hour * 60 + slot_minute:
+            return low, high
+    return STEP_SCHEDULE[0][2:]
 
 
 # 虚拟ip地址
